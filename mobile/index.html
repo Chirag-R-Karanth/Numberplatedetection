@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plate Lab</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0c1015;color:#e9edf2}
+*{box-sizing:border-box}body{margin:0}main{max-width:760px;padding:24px 18px 60px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;margin:12px 0 28px}
+h1{font-size:26px;letter-spacing:-.04em;margin:0}header small{font-size:12px;color:#92a0ad}
+.panel{border:1px solid #293540;border-radius:18px;padding:18px;background:#121922;margin:14px 0}
+h2{font-size:16px;margin:0 0 14px}.pickers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picker{display:block;position:relative;background:#1d2732;border:1px solid #354655;
+padding:12px;border-radius:12px;text-align:center;cursor:pointer;font-size:14px}
+.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.picker:focus-within{outline:2px solid #89e8bc}.picker:has(input:disabled){opacity:.45}
+button,a.action{font:inherit;font-weight:650;color:#101a15;background:#89e8bc;border:0;border-radius:12px;
+display:block;padding:14px;text-align:center;width:100%;margin:12px 0 0;text-decoration:none}
+button:disabled{opacity:.45}img{display:block;width:100%;border-radius:10px;margin-top:12px;background:#0a0d11}
+.status{color:#a9bac9;font-size:14px;margin-top:14px;min-height:1.2em;overflow-wrap:anywhere}
+#reading{font-size:clamp(24px,6vw,42px);font-weight:700;letter-spacing:.06em;margin:0}
+#detail{font-size:13px;color:#a9bac9;margin:6px 0 16px}
+a.secondary{color:#89e8bc;display:inline-block;margin-top:10px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<header><h1>Plate Lab</h1><small>Local photo processing</small></header>
+<section class="panel">
+<h2>Take or select a photo</h2>
+<div class="pickers">
+<label class="picker">Take photo<input id="camera" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" capture="environment" aria-label="Take photo"></label>
+<label class="picker">Choose file<input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" aria-label="Choose photo"></label>
+</div>
+<img id="preview" hidden alt="Selected photograph">
+<button id="submit" disabled>Process photo</button>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</section>
+<section id="result" class="panel" hidden>
+<h2>Result</h2><p id="reading"></p><p id="detail"></p>
+<img id="annotated" alt="Input with detected plate outlined">
+<a class="secondary" id="download" download="annotated.png">Save annotated image</a>
+<h2 style="margin-top:24px">Image-processing stages</h2>
+<img id="pipeline" alt="Processing pipeline from original image to isolated glyphs">
+<a class="secondary" id="jsonLink" download="result.json">Save JSON result</a>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let objectUrl,selectedFile;
+function selectPhoto(event){
+ const file=event.target.files[0];if(!file)return;
+ selectedFile=file; $('result').hidden=true;
+ // Clear other input so choosing the same file again still fires a change.
+ for(const id of ['photo','camera'])if($(id)!==event.target)$(id).value='';
+ if(objectUrl)URL.revokeObjectURL(objectUrl);
+ $('preview').hidden=!file; $('submit').disabled=!file;
+ if(file){objectUrl=URL.createObjectURL(file);$('preview').src=objectUrl;}
+ $('status').textContent='';
+}
+$('photo').onchange=selectPhoto; $('camera').onchange=selectPhoto;
+$('submit').onclick=async()=>{
+ const file=selectedFile;if(!file)return;
+ $('submit').disabled=true;$('photo').disabled=true;$('camera').disabled=true;$('result').hidden=true;
+ $('status').textContent='Processing…';
+ try{
+  const response=await fetch('upload',{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Processing failed');
+  const r=data.result;$('reading').textContent=r.text||'No plate found';
+  $('detail').textContent=r.status+' · '+r.backend+' backend'+
+    (r.mean_similarity==null?'':' · '+(r.mean_similarity*100).toFixed(1)+'% template agreement (not probability)');
+  $('annotated').src=data.annotated;$('pipeline').src=data.pipeline;
+  $('download').href=data.annotated;$('jsonLink').href=data.json;
+  $('status').textContent='Saved on the host.';
+  $('result').hidden=false;
+ }catch(e){$('status').textContent=e.message;}
+ finally{$('submit').disabled=false;$('photo').disabled=false;$('camera').disabled=false;}
+};
+</script>
+</body></html>

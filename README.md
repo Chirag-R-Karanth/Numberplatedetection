@@ -9,7 +9,7 @@ now cooperate instead of running two separate recognition systems.
 
 ```mermaid
 flowchart LR
-    A[Local photo or inbox] --> B[Python job runner: decode and orient]
+    A[Phone photo or local inbox] --> B[Python job runner: decode and orient]
     B --> C[MATLAB: percentile contrast stretch]
     B -. explicit Python-only mode .-> D[Python contrast stretch]
     C --> E[Python: locate plate and segment glyphs]
@@ -41,7 +41,25 @@ executable available on PATH. Base MATLAB is sufficient. If needed, set
 `MATLAB_EXECUTABLE` to its full executable path. Hybrid mode fails explicitly
 if MATLAB is unavailable; choose Python-only mode to run without it.
 
-## 2. Automatic folder processing
+## 2. Mobile wrapper
+
+```sh
+python mobile/server.py --bind 0.0.0.0 --backend matlab
+# On a host without MATLAB:
+# python mobile/server.py --bind 0.0.0.0 --backend python
+```
+
+Connect the PC and phone to the same trusted Wi-Fi, then open the private
+URL printed by the server on the phone (use the PC LAN IP if needed).
+Choose **Take photo** or **Choose file**, then **Process photo**. The host
+stores the original in its inbox, runs the same backend, and returns the
+annotated image, registration prediction, pipeline visualization and JSON.
+No native APK or cloud compute is required. See [mobile instructions](mobile/README.md).
+
+HTTP on a local network is not encrypted. Do not expose the service
+publicly. The default loopback bind is available for PC-only testing.
+
+## 3. Automatic folder processing
 
 ```sh
 python python/pipeline.py watch --backend matlab
@@ -83,7 +101,7 @@ python python/pipeline.py run shared/fixtures/night.png --backend matlab
 python python/pipeline.py run shared/fixtures/night.png --backend python
 ```
 
-## 3. Test and benchmark
+## 4. Test and benchmark
 
 ```sh
 python -m unittest discover -s python -v
@@ -93,7 +111,7 @@ python python/benchmark.py
 
 The original Python regression covers day, simulated low-light, overcast
 and no-plate scenes. The integration suite checks actual artifact creation,
-folder watching, idempotence, validity checks and that recognizer output
+folder watching, mobile HTTP upload/download, idempotence, validity checks and that recognizer output
 changes when the MATLAB stage returns different pixels. An actual MATLAB
 integration test runs when a MATLAB executable is installed; without it,
 only the handoff contract (mocked MATLAB pixels) is tested.
@@ -121,11 +139,13 @@ from a prediction.
 | `matlab/preprocess_job.m` | Single headless MATLAB preprocessing stage |
 | `python/anpr.py` | Recognition core and legacy Python-only CLI |
 | `python/pipeline.py` | Hybrid orchestration, file watcher and artifacts |
+| `mobile/` | Responsive photo capture wrapper and local upload server |
 | `shared/` | Shared raster templates and original synthetic fixtures |
 | `tests/` | Integration and folder-processing tests |
 | `tools/` | Reproducible fixture generation |
 | `results/` | Historical measured Python benchmark and output examples |
 
-The standalone MATLAB/UI and R experiments remain in the existing
-`rebuild/matlab` and `rebuild/r` branches and Git history. The active backend
-has one recognition engine. Dedicated camera and STM32 variants are deferred.
+This standalone branch includes only the mobile wrapper and the backend files
+needed to run it. The previous MATLAB GUI and R experiments remain on `main`
+and on `rebuild/matlab` and `rebuild/r`. See [MATLAB stage setup](matlab/README.md).
+Dedicated camera and STM32 variants are deferred.
