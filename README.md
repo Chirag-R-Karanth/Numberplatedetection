@@ -92,3 +92,31 @@ Rscript r/test.R
 See [R documentation](r/README.md). The R implementation is independent of
 Python. Its validation script is included; R was not available in the
 development environment, so runtime results are pending.
+
+## Run MATLAB
+
+MATLAB R2020b+ and Image Processing Toolbox:
+
+```matlab
+addpath('matlab')
+run_demo           % Six-stage plot and JSON using the low-light fixture
+anpr_gui           % Interactive image picker
+test_anpr          % Shared fixture assertions and benchmark CSV
+```
+
+See [MATLAB documentation](matlab/README.md). The MATLAB implementation uses
+native image-processing operations and the same template bank, rather than
+calling Python or MATLAB's OCR function. MATLAB was not available in the
+development environment, so runtime validation and MATLAB-generated
+screenshots are pending; the images above are explicitly Python outputs.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `python/` | Python image processing, CLI, tests and benchmark |
+| `r/` | Independent R implementation, plot runner and regression suite |
+| `matlab/` | MATLAB implementation, GUI, figure export and regression suite |
+| `shared/` | Common template bank, synthetic fixtures and ground truth |
+| `tools/` | Reproducible fixture/template generator |
+| `results/` | Actual measured Python results and output previews |
