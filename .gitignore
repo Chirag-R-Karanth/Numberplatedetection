@@ -1,9 +1,7 @@
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-*.jpg
-*.png
+*.py[cod]
+.venv/
+output/
+.Rhistory
+.RData
+*.asv

@@ -1,64 +1,82 @@
-# Number Plate Detection System
+# Number Plate Recognition · Classical Digital Image Processing
 
-This project is a Python-based Automatic Number Plate Recognition (ALPR) system specifically optimized for low-light conditions, such as nighttime traffic surveillance.
+An automatic number plate recognition (ANPR) experiment based on contrast
+enhancement, morphological plate localization, character extraction and raster
+template matching. No neural OCR or external model service.
 
-## Features
+![Actual Python output: original synthetic vehicle, localization, grayscale, enhanced image, plate and extracted glyphs](results/day_pipeline.jpg)
 
-- **Low-Light Enhancement**: Utilizes Gamma Correction and Contrast Limited Adaptive Histogram Equalization (CLAHE) to brighten dark images and improve local contrast.
-- **Plate Localization**: Uses computer vision techniques (Bilateral filtering, Canny edges, and contour detection) to identify potential number plate regions.
-- **OCR Recognition**: Integrates [EasyOCR](https://github.com/JaidedAI/EasyOCR) for robust character recognition in natural scenes.
-- **Modular Architecture**: Separate modules for image enhancement, detection, and orchestration.
+*Measured output on an original synthetic test scene, not a photograph or field test.*
 
-## Installation
+## Pipeline
 
-1. **Clone the repository**:
-   ```bash
-   git clone <repository-url>
-   cd Numberplatedetection
-   ```
-
-2. **Install dependencies**:
-   It is recommended to use a virtual environment.
-   ```bash
-   pip install -r requirements.txt
-   ```
-   *Note: `easyocr` will download its pre-trained models on the first run.*
-
-## Usage
-
-### Running the detection
-
-To process an image, run the `main.py` script with the path to your image file:
-
-```bash
-python main.py path/to/your/image.jpg
+```mermaid
+flowchart LR
+    A[Vehicle image] --> B[Grayscale + percentile stretch]
+    B --> C[Otsu / intensity masks + closing]
+    C --> D[Connected components + geometry]
+    D --> E[Crop + inverse threshold]
+    E --> F[Vertical projection / character extraction]
+    F --> G[24 × 16 normalized glyphs]
+    G --> H[Template agreement + format check]
+    H --> I[Text, region, status and visual stages]
 ```
 
-### Running the test suite
+1. Convert to grayscale; stretch the 1st–99th intensity percentiles.
+2. Extract bright regions at multiple thresholds and close small gaps.
+3. Filter connected components by aspect ratio, size, brightness and contrast.
+4. Crop and binarize the plate; remove tiny dark components.
+5. Separate characters by column projections and normalize to 24×16 pixels.
+6. Compare each glyph with 180 font-derived A–Z/0–9 templates using pixel agreement;
+   rank plate hypotheses using recognition agreement and a simple Indian-format
+   heuristic. Report low agreement or invalid format as uncertain.
 
-To verify the system is working correctly, you can run the provided test script. This script generates a simulated low-light image and runs it through the pipeline:
+The reported similarity is pixel agreement, **not a calibrated probability**.
+Bounding boxes use zero-based `[x0,y0,x1,y1]` with exclusive right/bottom bounds.
+
+## Run Python
 
 ```bash
-python test_detection.py
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r python/requirements.txt
+python python/anpr.py shared/fixtures/night.png --out output/python
+python -m unittest discover -s python -v
+python python/benchmark.py
 ```
 
-## How it Works
+The runner accepts a local image and exports `pipeline.png` and `result.json`.
+Replace the fixture path with an image you have permission to process.
 
-1.  **Enhancement (`enhancement.py`)**: 
-    - Applies **Gamma Correction** to non-linearly brighten the dark pixels.
-    - Applies **CLAHE** in the LAB color space to the Luminance (L) channel, enhancing the edges of characters without over-amplifying noise.
-2.  **Detection (`detector.py`)**: 
-    - Reduces noise using **Bilateral Filtering**.
-    - Finds edges using **Canny Edge Detection**.
-    - Detects **Contours** and filters for rectangular shapes with specific aspect ratios common for number plates.
-3.  **OCR (`main.py`)**: 
-    - Crops the detected plate regions and passes them to **EasyOCR** for text extraction.
+## Measured Python regression results
 
-## Project Structure
+| Original synthetic scene | Expected | Predicted | Plate IoU |
+|---|---|---|---:|
+| Day | KA05KE1234 | KA05KE1234 | 1.00 |
+| Low-light simulation | MH12AB5678 | MH12AB5678 | 1.00 |
+| Overcast simulation | DL08CP2046 | DL08CP2046 | 1.00 |
+| No plate | — | No detection | — |
 
-- `main.py`: Entry point for the application.
-- `enhancement.py`: Contains low-light image processing logic.
-- `detector.py`: Handles plate localization and preprocessing.
-- `test_detection.py`: Automated test script.
-- `requirements.txt`: List of Python dependencies.
-- `.gitignore`: Configured to exclude temporary artifacts and binary files.
+Four unit-test methods passed, including four manifest fixture checks. The
+[per-image benchmark CSV](results/python_benchmark.csv) records timing and
+agreement from an actual Python run; timing varies by machine. These four
+synthetic cases are a smoke/regression suite, **not an estimate of real-world
+accuracy**. No field dataset was evaluated.
+
+![Actual Python output on the simulated low-light fixture](results/night_pipeline.jpg)
+
+## Data and limitations
+
+- Shared input fixtures and labels are under `shared/fixtures`; the scenes are
+  generated procedurally, and registration strings are illustrative.
+- The shared raster bank uses DejaVu, Liberation and Noto font glyphs generated
+  by `tools/generate_fixtures.py`; the fixture font is Noto Sans Bold (not in
+  the bank). The script expects those system fonts at the listed Linux paths.
+- Designed for single-row, approximately horizontal, light-background plates
+  with dark separated characters and adequate pixel size. Not robust to
+  perspective, severe blur, touching characters, multi-line plates, occlusion,
+  unusual fonts, or white vehicle bodies merging with the plate.
+- The format heuristic is illustrative, not a vehicle-registration verification
+  service; valid-looking text can still be wrong. Do not treat results as an
+  enforcement or identity-verification decision.
