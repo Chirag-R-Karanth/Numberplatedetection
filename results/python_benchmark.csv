@@ -1,0 +1,5 @@
+file,expected,predicted,status,iou,exact,similarity,elapsed_ms
+day.png,KA05KE1234,KA05KE1234,recognized,1.0,True,0.9338541666666667,24.02
+night.png,MH12AB5678,MH12AB5678,recognized,1.0,True,0.9364583333333334,22.94
+overcast.png,DL08CP2046,DL08CP2046,recognized,1.0,True,0.94296875,22.7
+negative.png,,,not_found,,True,,21.07
