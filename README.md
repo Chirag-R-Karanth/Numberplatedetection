@@ -80,3 +80,15 @@ accuracy**. No field dataset was evaluated.
 - The format heuristic is illustrative, not a vehicle-registration verification
   service; valid-looking text can still be wrong. Do not treat results as an
   enforcement or identity-verification decision.
+
+## Run R
+
+```sh
+Rscript -e 'install.packages("png", repos="https://cloud.r-project.org")'
+Rscript r/run.R shared/fixtures/night.png output/r
+Rscript r/test.R
+```
+
+See [R documentation](r/README.md). The R implementation is independent of
+Python. Its validation script is included; R was not available in the
+development environment, so runtime results are pending.
