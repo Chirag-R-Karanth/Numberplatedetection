@@ -125,12 +125,18 @@ def locate(gray: np.ndarray, templates):
     return max(candidates, key=lambda c: c[0]) if candidates else None
 
 
-def recognize(image: Image.Image, templates=None):
+def recognize(image: Image.Image, templates=None, *, enhanced=None):
     start = time.perf_counter()
     image = ImageOps.exif_transpose(image).convert("RGB")
     # Keep pixel coordinates consistent: do not resize the source.
     gray = np.asarray(ImageOps.grayscale(image), dtype=float) / 255
-    enhanced = stretch(gray)
+    if enhanced is None:
+        enhanced = stretch(gray)
+    else:
+        enhanced = np.asarray(enhanced, dtype=float)
+        if (enhanced.shape != gray.shape or not np.isfinite(enhanced).all()
+                or enhanced.min() < 0 or enhanced.max() > 1):
+            raise ValueError("enhanced image must match input dimensions and range [0, 1]")
     found = locate(enhanced, load_templates() if templates is None else templates)
     result = {"status": "not_found", "text": "", "bbox_xyxy": None,
               "mean_similarity": None, "character_scores": [], "format_valid": False}
