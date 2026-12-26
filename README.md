@@ -119,6 +119,7 @@ from a prediction.
 | Path | Purpose |
 |---|---|
 | `matlab/preprocess_job.m` | Single headless MATLAB preprocessing stage |
+| `matlab/anpr.m`, `r/` | Preserved legacy experiments (not used by active pipeline) |
 | `python/anpr.py` | Recognition core and legacy Python-only CLI |
 | `python/pipeline.py` | Hybrid orchestration, file watcher and artifacts |
 | `shared/` | Shared raster templates and original synthetic fixtures |
@@ -126,6 +127,8 @@ from a prediction.
 | `tools/` | Reproducible fixture generation |
 | `results/` | Historical measured Python benchmark and output examples |
 
-The standalone MATLAB/UI and R experiments remain in the existing
-`rebuild/matlab` and `rebuild/r` branches and Git history. The active backend
-has one recognition engine. Dedicated camera and STM32 variants are deferred.
+The previous standalone MATLAB detector/GUI and R experiments are preserved
+at their original paths on `main` and in the existing `rebuild/matlab` and
+`rebuild/r` branches. They are legacy experiments, not part of the active
+photo-processing workflow. See [MATLAB stage setup](matlab/PREPROCESS.md).
+Dedicated camera and STM32 variants are deferred.
